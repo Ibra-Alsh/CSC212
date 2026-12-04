@@ -1,267 +1,115 @@
+// Stores all riders in three BST indexes (Section 2.3). All three refer to the same IRider objects.
+//   byId:       rider ID -> rider
+//   byName:     name -> inner BST of the riders with that name, keyed by rider ID
+//   byHomeCity: city -> inner BST of the riders from that city, keyed by rider ID
+public class RiderList {
 
+    private BST<Integer, IRider> byId;
+    private BST<String, BST<Integer, IRider>> byName;
+    private BST<String, BST<Integer, IRider>> byHomeCity;
 
-public class RiderList implements IRiderList{
-	
-	private LinkedList<IRider> riders;
-	
-	public RiderList() {
-		riders=new LinkedList<>();
-	}
-	
-	
-	public boolean add(IRider rider) {
-		
-		if(rider==null||findById(rider.getId())!=null||findByEmail(rider.getEmail())!=null) {
-			return false;
-		}
-		
-		if(riders.empty()) {
-			riders.insert(rider);
-		return true;
-		}
-		
-		riders.findfirst();
-		
-		while(true) {
-			IRider current=riders.retrieve();
-			
-			
-			 if(current.compareTo(rider)>0){
-				riders.update(rider);
-				riders.insert(current);
-				return true;
-			}
-			 
-			 if(riders.last()) {
-				 riders.insert(rider);
-				 return true;
-			 }
-			
-			riders.findnext();
-		}
-		
-	}
-	
-	
-	
-	public IRider findById(int riderId) {
-		if(riders.empty()) return null;
-		
-		riders.findfirst();
-		while(true) {
-			if(riders.retrieve().getId()==riderId) {
-				return riders.retrieve();
-			}
-			if(riders.last()) {
-				return null;
-			}
-			riders.findnext();
-		}
-		
-		
-	}
-	
-	public LinkedList<IRider> findByName(String fullName){
-		LinkedList<IRider> temp=new LinkedList<>();
-		if(riders.empty())
-			return temp;
-		
-		riders.findfirst();
-		
-		
-		while(true) {
-			if(riders.retrieve().getName().equalsIgnoreCase(fullName)) {
-				temp.insert(riders.retrieve());
-			}
-			if(riders.last()) {
-				break;
-			}
-			riders.findnext();
-		}
-		return temp;
-		
-	}
-	
-	public IRider findByEmail(String email) {
-		
-if(riders.empty()) return null;
-		
-		riders.findfirst();
-		while(true) {
-			if(riders.retrieve().getEmail().equals(email)) {
-				return riders.retrieve();
-			}
-			if(riders.last()) {
-				return null;
-			}
-			riders.findnext();
-		}
-		
-	}
-	
-	
-	public  LinkedList<IRider> findByHomeCity(String homeCity){
-		
-		LinkedList<IRider> temp=new LinkedList<>();
-		if(riders.empty())
-			return temp;
-		
-		riders.findfirst();
-		
-		
-		while(true) {
-			if(riders.retrieve().getHomeCity().equalsIgnoreCase(homeCity)) {
-				temp.insert(riders.retrieve());
-			}
-			if(riders.last()) {
-				break;
-			}
-			riders.findnext();
-		}
-		return temp;
-	}
-	
-	
-	
-	public LinkedList<IRider> getAll(){
-		LinkedList<IRider> temp=new LinkedList<>();
-		if(riders.empty())
-			return temp;
-		
-		riders.findfirst();
-		
-		
-		while(true) {
-			
-				temp.insert(riders.retrieve());
-			
-			if(riders.last()) {
-				break;
-			}
-			riders.findnext();
-		}
-		return temp;
-		
-	}
-	
-	
-	
-	public boolean removeById(int riderId) {
-		if(riders.empty()||findById(riderId)==null) {
-			return false;
-		}
-		
-		else {
-			riders.remove();
-			return true;
-		}
-	}
-	
-	public  boolean removeByEmail(String email) {
-		if(riders.empty()||findByEmail(email)==null) {
-			return false;
-		}
-		
-		else {
-			riders.remove();
-			return true;
-		}
-	}
-	
-	
-	public int removeByName(String fullName) {
-		
-		  if (riders.empty()) {
-	            return 0;
-	        }
+    public RiderList() {
+        byId = new BST<Integer, IRider>();
+        byName = new BST<String, BST<Integer, IRider>>();
+        byHomeCity = new BST<String, BST<Integer, IRider>>();
+    }
 
-	        int count = 0;
-	        riders.findfirst();
+    // Adds the rider to the three indexes. Returns false if the ID already exists
+    // (checked first, so a rejected rider is not left in any index).
+    public boolean add(IRider rider) {
+        if (rider == null || byId.findKey(rider.getId())) {
+            return false;
+        }
 
-	        while (true) {
+        byId.insert(rider.getId(), rider);
 
-	            IRider current = riders.retrieve();
+        // name index: add to the inner BST of this name, or create it
+        if (byName.findKey(rider.getName())) {
+            byName.retrieve().insert(rider.getId(), rider);
+        } else {
+            BST<Integer, IRider> inner = new BST<Integer, IRider>();
+            inner.insert(rider.getId(), rider);
+            byName.insert(rider.getName(), inner);
+        }
 
-	            if (current.getName().equalsIgnoreCase(fullName)) {
-	                riders.remove();
-	                count++;
-	                if (riders.empty()) {
-	                    break;
-	                }
-	                continue;
-	            }
-	            if (riders.last()) {
-	                break;
-	            }
+        // home-city index: same steps
+        if (byHomeCity.findKey(rider.getHomeCity())) {
+            byHomeCity.retrieve().insert(rider.getId(), rider);
+        } else {
+            BST<Integer, IRider> inner = new BST<Integer, IRider>();
+            inner.insert(rider.getId(), rider);
+            byHomeCity.insert(rider.getHomeCity(), inner);
+        }
+        return true;
+    }
 
-	            riders.findnext();
-	        }
+    // Returns null if not found.
+    public IRider findById(int riderId) {
+        if (byId.findKey(riderId)) {
+            return byId.retrieve();
+        }
+        return null;
+    }
 
-	        return count;
-	}
-		
+    // Riders with this exact name, sorted by ID (empty list if none).
+    public LinkedList<IRider> findByName(String fullName) {
+        if (fullName != null && byName.findKey(fullName)) {
+            return byName.retrieve().inOrder();
+        }
+        return new LinkedList<IRider>();
+    }
 
-	
-	
-	
-	public int removeByHomeCity(String homeCity) {
-		
-		 if (riders.empty()) {
-	            return 0;
-	        }
+    // Riders from this home city, sorted by ID (empty list if none).
+    public LinkedList<IRider> findByHomeCity(String homeCity) {
+        if (homeCity != null && byHomeCity.findKey(homeCity)) {
+            return byHomeCity.retrieve().inOrder();
+        }
+        return new LinkedList<IRider>();
+    }
 
-	        int count = 0;
-	        riders.findfirst();
+    // All riders sorted by ID.
+    public LinkedList<IRider> getAll() {
+        return byId.inOrder();
+    }
 
-	        while (true) {
+    // Removes the rider from the three indexes. If an inner BST becomes empty,
+    // its key is removed from the outer BST too.
+    public boolean removeById(int riderId) {
+        IRider rider = findById(riderId);
+        if (rider == null) {
+            return false;
+        }
 
-	            IRider current = riders.retrieve();
+        byId.removeKey(riderId);
 
-	            if (current.getHomeCity().equalsIgnoreCase(homeCity)) {
-	                riders.remove();
-	                count++;
-	                if (riders.empty()) {
-	                    break;
-	                }
-	                continue;
-	            }
-	            if (riders.last()) {
-	                break;
-	            }
+        if (byName.findKey(rider.getName())) {
+            BST<Integer, IRider> inner = byName.retrieve();
+            inner.removeKey(riderId);
+            if (inner.empty()) {
+                byName.removeKey(rider.getName());
+            }
+        }
 
-	            riders.findnext();
-	        }
+        if (byHomeCity.findKey(rider.getHomeCity())) {
+            BST<Integer, IRider> inner = byHomeCity.retrieve();
+            inner.removeKey(riderId);
+            if (inner.empty()) {
+                byHomeCity.removeKey(rider.getHomeCity());
+            }
+        }
+        return true;
+    }
 
-	        return count;
-	}
-	
-	
-	
-	
-	public int size() {
-		int count=0;
-		
-		if(riders.empty())
-			return count;
-		
-		riders.findfirst();
-		
-		
-		while(true) {
-			
-			count++;
-			
-			if(riders.last()) {
-				break;
-			}
-			riders.findnext();
-		}
-		return count;
-		
-	}
-	
-	
-	
-	
+    // The indexes themselves, used only for their size() and height() (menu option 6).
+    public BST<Integer, IRider> getById() {
+        return byId;
+    }
 
+    public BST<String, BST<Integer, IRider>> getByName() {
+        return byName;
+    }
+
+    public BST<String, BST<Integer, IRider>> getByHomeCity() {
+        return byHomeCity;
+    }
 }

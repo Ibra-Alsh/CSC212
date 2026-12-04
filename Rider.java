@@ -1,34 +1,33 @@
+// A rider. Riders are compared by ID.
+// Email and home city have no setters: the home city is a key of the riders-by-home-city index.
+public class Rider extends Person implements IRider {
 
+    private final String email;
+    private final String homeCity;
 
-public class Rider extends Person implements IRider{
+    public Rider(int id, String name, String email, String phoneNumber, String homeCity) {
+        super(id, name, phoneNumber);
+        this.email = email;
+        this.homeCity = homeCity;
+    }
 
-	private String email;
-	private String homeCity;
-	
-	public Rider(int id,String name, String phoneNumber,String email,String homeCity) {
-		super(id,name,phoneNumber);
-		this.email=email;
-		this.homeCity=homeCity;
-	}
+    @Override
+    public String getEmail() {
+        return email;
+    }
 
-	public String getEmail() {
-		return email;
-	}
+    @Override
+    public String getHomeCity() {
+        return homeCity;
+    }
 
-	public void setEmail(String email) {
-		this.email = email;
-	}
+    @Override
+    public int compareTo(IRider other) {
+        return Integer.compare(this.id, other.getId());
+    }
 
-	public String getHomeCity() {
-		return homeCity;
-	}
-
-	public void setHomeCity(String homeCity) {
-		this.homeCity = homeCity;
-	}
-	
-	public int compareTo(IRider other) {
-		return Integer.compare(this.id,other.getId());
-	}
-	
+    @Override
+    public String toString() {
+        return "Rider " + super.toString() + ", email: " + email + ", home city: " + homeCity;
+    }
 }

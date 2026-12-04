@@ -1,10 +1,10 @@
-// A ride booked by exactly one rider.
+// A private ride with exactly one rider.
 public class PrivateRide extends Ride implements IPrivateRide {
-    private IRider rider;
+    private final IRider rider;
 
-    public PrivateRide(int rideId, String pickupLocation, IDateTime pickupTime, IDateTime dropoffTime,
-            String dropoffLocation, IDriver driver, IRider rider) {
-        super(rideId, pickupLocation, pickupTime, dropoffTime, dropoffLocation, driver);
+    public PrivateRide(int rideId, String pickupLocation, String dropoffLocation, ITimeSlot timeSlot,
+            IRider rider, IDriver driver) {
+        super(rideId, pickupLocation, dropoffLocation, timeSlot, driver);
         this.rider = rider;
     }
 
@@ -13,12 +13,7 @@ public class PrivateRide extends Ride implements IPrivateRide {
         return rider;
     }
 
-    @Override
-    public void setRider(IRider rider) {
-        this.rider = rider;
-    }
-
-    // a private ride has one rider, so only that rider's ID can match.
+    // A private ride has one rider, so only that rider's ID can match. O(1)
     @Override
     public boolean hasRider(int riderId) {
         return rider != null && rider.getId() == riderId;

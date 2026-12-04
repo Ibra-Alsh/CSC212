@@ -46,13 +46,17 @@ public class DateTime implements IDateTime {
         return String.format("%02d/%02d/%04d %02d:%02d", month, day, year, hour, minute);
     }
 
+    @Override
+    public String toString() {
+        return format();
+    }
+
     /**
      * Compares this date/time with another chronologically: by year, then
      * month, then day, then hour, then minute. Returns a negative integer,
      * zero, or a positive integer as this date/time is earlier than, equal
-     * to, or later than the other date/time. This ordering is what
-     * schedulePrivateRide and scheduleSharedRide must use to detect whether
-     * two time ranges overlap.
+     * to, or later than the other date/time. TimeSlot uses this ordering to
+     * decide whether two slots overlap.
      */
     @Override
     public int compareTo(IDateTime other){

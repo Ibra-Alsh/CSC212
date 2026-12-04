@@ -1,272 +1,92 @@
-public class DriverList implements IDriverList {
-    private LinkedList<IDriver> drivers;
+// Stores all drivers in three BST indexes (Section 2.3). All three refer to the same IDriver objects.
+//   byId:          driver ID -> driver
+//   byPlate:       vehicle plate -> driver
+//   byVehicleType: vehicle type -> inner BST of the drivers with that type, keyed by driver ID
+public class DriverList {
+
+    private BST<Integer, IDriver> byId;
+    private BST<String, IDriver> byPlate;
+    private BST<VehicleType, BST<Integer, IDriver>> byVehicleType;
 
     public DriverList() {
-        drivers = new LinkedList<>();
+        byId = new BST<Integer, IDriver>();
+        byPlate = new BST<String, IDriver>();
+        byVehicleType = new BST<VehicleType, BST<Integer, IDriver>>();
     }
 
-    //adds driver in the correct ID order then returns true, else returns false.
+    // Adds the driver to the three indexes. Returns false if the ID or the plate already exists
+    // (both checked first, so a rejected driver is not left in any index).
     public boolean add(IDriver driver) {
-        if (driver == null || findById(driver.getId()) != null) {
+        if (driver == null || byId.findKey(driver.getId()) || byPlate.findKey(driver.getVehiclePlate())) {
             return false;
         }
 
-        if (drivers.empty()) {
-            drivers.insert(driver);
-            return true;
+        byId.insert(driver.getId(), driver);
+        byPlate.insert(driver.getVehiclePlate(), driver);
+
+        // vehicle-type index: add to the inner BST of this type, or create it
+        if (byVehicleType.findKey(driver.getVehicleType())) {
+            byVehicleType.retrieve().insert(driver.getId(), driver);
+        } else {
+            BST<Integer, IDriver> inner = new BST<Integer, IDriver>();
+            inner.insert(driver.getId(), driver);
+            byVehicleType.insert(driver.getVehicleType(), inner);
         }
-
-        // Checks for a duplicate plates.
-        drivers.findfirst();
-        while (true) {
-            
-            IDriver current = drivers.retrieve();
-
-            if (driver.getVehiclePlate().equals(current.getVehiclePlate())) {
-                return false;
-            }
-
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        // Insert in ascending ID order.
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
-
-            if (driver.compareTo(current) < 0) {
-                drivers.update(driver);
-                drivers.insert(current);
-                return true;
-            }
-
-            if (drivers.last()) {
-                drivers.insert(driver);
-                return true;
-            }
-
-            drivers.findnext();
-        }
+        return true;
     }
 
-    public IDriver findById(int dId) {
-        if (drivers.empty()) {
-            return null;
+    // Returns null if not found.
+    public IDriver findById(int driverId) {
+        if (byId.findKey(driverId)) {
+            return byId.retrieve();
         }
-
-        drivers.findfirst();
-
-        while (true) {
-            IDriver current = drivers.retrieve();
-            if (current.getId() == dId) {
-                return current;
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
         return null;
     }
 
-    public LinkedList<IDriver> findByName (String fName) {
-        if (drivers.empty()) {
-            return new LinkedList<>();
-        }
-
-        LinkedList<IDriver> matchingNames = new LinkedList<>();
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
-
-            if (current.getName().equals(fName)) {
-                matchingNames.insert(current);
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return matchingNames;
-    }
-
-    public IDriver findByVehiclePlate(String cPlate) {
-        if (drivers.empty()) {
-            return null;
-        }
-
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
-
-            if (current.getVehiclePlate().equals(cPlate)) {
-                return current;
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return null;
-    }
-
+    // Drivers of this vehicle type, sorted by ID (empty list if none).
     public LinkedList<IDriver> findByVehicleType(VehicleType vehicleType) {
-        if (drivers.empty()) {
-            return new LinkedList<>();
+        if (vehicleType != null && byVehicleType.findKey(vehicleType)) {
+            return byVehicleType.retrieve().inOrder();
         }
-
-        LinkedList<IDriver> matchingTypes = new LinkedList<>();
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
-
-            if (current.getVehicleType() == vehicleType) {
-                matchingTypes.insert(current);
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return matchingTypes;
+        return new LinkedList<IDriver>();
     }
 
+    // All drivers sorted by ID.
     public LinkedList<IDriver> getAll() {
-        return drivers;
+        return byId.inOrder();
     }
 
-    public boolean removeById(int dId) {
-        if (drivers.empty()) {
+    // Removes the driver from the three indexes. If the inner BST of the vehicle type
+    // becomes empty, the type is removed from the outer BST too.
+    public boolean removeById(int driverId) {
+        IDriver driver = findById(driverId);
+        if (driver == null) {
             return false;
         }
 
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
+        byId.removeKey(driverId);
+        byPlate.removeKey(driver.getVehiclePlate());
 
-            if (current.getId() == dId) {
-                drivers.remove();
-                return true;
+        if (byVehicleType.findKey(driver.getVehicleType())) {
+            BST<Integer, IDriver> inner = byVehicleType.retrieve();
+            inner.removeKey(driverId);
+            if (inner.empty()) {
+                byVehicleType.removeKey(driver.getVehicleType());
             }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
         }
-
-        return false;
-    }
-    
-    public boolean removeByVehiclePlate(String cPlate) {
-        if (drivers.empty()) {
-            return false;
-        }
-
-        drivers.findfirst();
-        while (true) {
-            IDriver current = drivers.retrieve();
-
-            if (current.getVehiclePlate().equals(cPlate)) {
-                drivers.remove();
-                return true;
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return false;
+        return true;
     }
 
-    public int removeByName(String fName) {
-        if (drivers.empty()) {
-            return 0;
-        }
-
-        int numRemoved = 0;
-        drivers.findfirst();
-
-        while (true) {
-
-            IDriver current = drivers.retrieve();
-
-            if (current.getName().equals(fName)) {
-                drivers.remove();
-                numRemoved++;
-                if (drivers.empty()) {
-                    break;
-                }
-                continue;
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return numRemoved;
+    // The indexes themselves, used only for their size() and height() (menu option 6).
+    public BST<Integer, IDriver> getById() {
+        return byId;
     }
 
-    public int removeByVehicleType(VehicleType vehicleType) {
-        if (drivers.empty()) {
-            return 0;
-        }
-
-        int numRemoved = 0;
-        drivers.findfirst();
-
-        while (true) {
-
-            IDriver current = drivers.retrieve();
-
-            if (current.getVehicleType() == vehicleType) {
-                drivers.remove();
-                numRemoved++;
-                if (drivers.empty()) {
-                    break;
-                }
-                continue;
-            }
-            if (drivers.last()) {
-                break;
-            }
-
-            drivers.findnext();
-        }
-
-        return numRemoved;
+    public BST<String, IDriver> getByPlate() {
+        return byPlate;
     }
 
-    public int size() {
-        if (drivers.empty()) {
-            return 0;
-        }
-        
-        int size = 0;
-        drivers.findfirst();
-        while (true) {
-            size++;
-            if (drivers.last()) {
-                break;
-            }
-            drivers.findnext();
-        }
-        return size;
+    public BST<VehicleType, BST<Integer, IDriver>> getByVehicleType() {
+        return byVehicleType;
     }
 }
