@@ -1,145 +1,173 @@
-// Stores all rides in three BST indexes (Section 2.3). All three refer to the same IRide objects.
-//   byId:             ride ID -> ride
-//   byPickupLocation: pickup location -> inner BST of the rides from there, keyed by ride ID
-//   byPickupTime:     pickup date/time -> inner BST of the rides starting then, keyed by ride ID
-public class RideList {
-
-    private BST<Integer, IRide> byId;
-    private BST<String, BST<Integer, IRide>> byPickupLocation;
-    private BST<IDateTime, BST<Integer, IRide>> byPickupTime;
+public class RideList implements IRideList {
+    private LinkedList<IRide> rides;
 
     public RideList() {
-        byId = new BST<Integer, IRide>();
-        byPickupLocation = new BST<String, BST<Integer, IRide>>();
-        byPickupTime = new BST<IDateTime, BST<Integer, IRide>>();
+        rides = new LinkedList<>();
     }
 
-    // Adds the ride to the three indexes. Returns false if a ride with this ID already exists.
+    @Override 
     public boolean addRide(IRide ride) {
-        if (ride == null || byId.findKey(ride.getRideId())) {
-            return false;
-        }
-
-        byId.insert(ride.getRideId(), ride);
-
-        // pickup-location index
-        if (byPickupLocation.findKey(ride.getPickupLocation())) {
-            byPickupLocation.retrieve().insert(ride.getRideId(), ride);
-        } else {
-            BST<Integer, IRide> inner = new BST<Integer, IRide>();
-            inner.insert(ride.getRideId(), ride);
-            byPickupLocation.insert(ride.getPickupLocation(), inner);
-        }
-
-        // pickup-time index (the key is the start of the ride's time slot)
-        IDateTime pickupTime = ride.getTimeSlot().getStart();
-        if (byPickupTime.findKey(pickupTime)) {
-            byPickupTime.retrieve().insert(ride.getRideId(), ride);
-        } else {
-            BST<Integer, IRide> inner = new BST<Integer, IRide>();
-            inner.insert(ride.getRideId(), ride);
-            byPickupTime.insert(pickupTime, inner);
-        }
-        return true;
-    }
-
-    // Returns null if not found.
-    public IRide findById(int rideId) {
-        if (byId.findKey(rideId)) {
-            return byId.retrieve();
-        }
-        return null;
-    }
-
-    // Removes the ride from the three indexes. If an inner BST becomes empty,
-    // its key is removed from the outer BST too.
-    public boolean removeRideById(int rideId) {
-        IRide ride = findById(rideId);
         if (ride == null) {
             return false;
         }
+ 
+        rides.findfirst();
+        while (!rides.empty()) {
+            IRide current = rides.retrieve();
 
-        byId.removeKey(rideId);
-
-        if (byPickupLocation.findKey(ride.getPickupLocation())) {
-            BST<Integer, IRide> inner = byPickupLocation.retrieve();
-            inner.removeKey(rideId);
-            if (inner.empty()) {
-                byPickupLocation.removeKey(ride.getPickupLocation());
-            }
-        }
-
-        IDateTime pickupTime = ride.getTimeSlot().getStart();
-        if (byPickupTime.findKey(pickupTime)) {
-            BST<Integer, IRide> inner = byPickupTime.retrieve();
-            inner.removeKey(rideId);
-            if (inner.empty()) {
-                byPickupTime.removeKey(pickupTime);
-            }
-        }
-        return true;
-    }
-
-    // Rides from this pickup location, sorted by ride ID (empty list if none).
-    public LinkedList<IRide> findByPickupLocation(String pickupLocation) {
-        if (pickupLocation != null && byPickupLocation.findKey(pickupLocation)) {
-            return byPickupLocation.retrieve().inOrder();
-        }
-        return new LinkedList<IRide>();
-    }
-
-    // All rides alphabetically by pickup location, ties by ride ID.
-    // The outer in-order gives the locations alphabetically; each inner in-order gives
-    // that location's rides by ID. No sorting is needed.
-    public LinkedList<IRide> getAllAlphabetically() {
-        return joinInnerTrees(byPickupLocation.inOrder());
-    }
-
-    // Rides with from <= pickup date/time <= to, sorted by pickup time, then ride ID.
-    public LinkedList<IRide> findByPickupTimeRange(IDateTime from, IDateTime to) {
-        if (from == null || to == null) {
-            return new LinkedList<IRide>();
-        }
-        return joinInnerTrees(byPickupTime.rangeSearch(from, to));
-    }
-
-    // Puts the rides of every inner BST in the list into one list, in the same order.
-    private LinkedList<IRide> joinInnerTrees(LinkedList<BST<Integer, IRide>> innerTrees) {
-        LinkedList<IRide> result = new LinkedList<IRide>();
-        if (innerTrees.empty()) {
-            return result;
-        }
-
-        innerTrees.findfirst();
-        while (true) {
-            LinkedList<IRide> rides = innerTrees.retrieve().inOrder();
-            rides.findfirst();
-            while (true) {
-                result.insert(rides.retrieve());
-                if (rides.last()) {
-                    break;
-                }
-                rides.findnext();
+            if (ride.getRideId() == current.getRideId()) {
+                return false; // Ride with the same ID already exists
             }
 
-            if (innerTrees.last()) {
+            if (rides.last()) {
                 break;
             }
-            innerTrees.findnext();
+
+            rides.findnext();
         }
-        return result;
+
+        rides.findfirst();
+        while (!rides.empty()) {
+            IRide current = rides.retrieve();
+
+            if (ride.compareTo(current) < 0) {
+                rides.update(ride);
+                rides.insert(current);
+                return true;
+            }
+
+            if (rides.last()) {
+                break;
+            }
+
+            rides.findnext();
+        }
+
+        rides.insert(ride);
+        return true;
+    }
+    
+    @Override   
+    public boolean removeRideById(int rideId) {
+        rides.findfirst();
+        while (!rides.empty()) {
+            IRide current = rides.retrieve();
+
+            if (current.getRideId() == rideId) {
+                rides.remove();
+                return true;
+            }
+
+            if (rides.last()) {
+                break;
+            }
+
+            rides.findnext();
+        }
+        return false;
     }
 
-    // The indexes themselves, used only for their size() and height() (menu option 6).
-    public BST<Integer, IRide> getById() {
-        return byId;
+
+    // returns a copy of the already ordered list so changes don't affect the original list.
+    @Override
+    public LinkedList<IRide> getAllAlphabetically() {
+
+        LinkedList<IRide> orderedRides = new LinkedList<>();
+
+        rides.findfirst();
+
+        while (!rides.empty()) {
+            orderedRides.insert(rides.retrieve());
+
+            if (rides.last()) {
+                break;
+            }
+
+            rides.findnext();
+        }
+        
+        return orderedRides;
     }
 
-    public BST<String, BST<Integer, IRide>> getByPickupLocation() {
-        return byPickupLocation;
+    @Override
+    public LinkedList<IRide> findByPickupLocation(String pickupLocation) {
+        LinkedList<IRide> matchingRides = new LinkedList<>();
+        rides.findfirst();
+        while (!rides.empty()) {
+            IRide current = rides.retrieve();
+
+            if (current.getPickupLocation().equalsIgnoreCase(pickupLocation)) {
+                matchingRides.insert(current);
+            }
+
+            if (rides.last()) {
+                break;
+            }
+
+            rides.findnext();
+        }
+        return matchingRides;
     }
 
-    public BST<IDateTime, BST<Integer, IRide>> getByPickupTime() {
-        return byPickupTime;
+    @Override 
+    public LinkedList<IRide> findByRiderName(String riderFullName) {
+        LinkedList<IRide> matchingRides = new LinkedList<>();
+
+        rides.findfirst();
+        while (!rides.empty()) {
+            IRide current = rides.retrieve();
+            boolean matches = false;
+
+            if (current instanceof IPrivateRide) {
+                IPrivateRide privateRide = (IPrivateRide) current;
+                matches = privateRide.getRider().getName()
+                        .equals(riderFullName);
+
+            } else if (current instanceof ISharedRide) {
+                ISharedRide sharedRide = (ISharedRide) current;
+                LinkedList<IRider> participants =
+                        sharedRide.getParticipants();
+
+                participants.findfirst();
+                while (!participants.empty()) {
+                    if (participants.retrieve().getName()
+                            .equals(riderFullName)) {
+                        matches = true;
+                        break;
+                    }
+
+                    if (participants.last()) {
+                        break;
+                    }
+                    participants.findnext();
+                }
+            }
+
+            if (matches) {
+                matchingRides.insert(current);
+            }
+
+            if (rides.last()) {
+                break;
+            }
+            rides.findnext();
+        }
+
+        return matchingRides;
+    }
+    
+    @Override
+    public int size() {
+        int count = 0;
+        rides.findfirst();
+
+        while (!rides.empty()) {
+            count++;
+            if (rides.last()) {
+                break;
+            }
+            rides.findnext();
+        }
+        return count;
     }
 }

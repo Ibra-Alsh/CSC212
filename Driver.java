@@ -1,35 +1,33 @@
-// A driver. Drivers are compared by ID.
-// Plate and vehicle type have no setters: they are keys of the drivers-by-plate and
-// drivers-by-vehicle-type indexes and must not change.
 public class Driver extends Person implements IDriver {
+    private String vehiclePlate;
+    private VehicleType vehicleType;
 
-    private final String vehiclePlate;
-    private final VehicleType vehicleType;
-
-    // Throws IllegalArgumentException if the plate is not 3 uppercase letters followed by
-    // 4 digits, if the vehicle type is missing, or if the phone number is invalid.
-    public Driver(int id, String name, String phoneNumber, String vehiclePlate, VehicleType vehicleType) {
+    public Driver(int id, String name, String phoneNumber, String vehiclePlate, VehicleType vehicleType) throws IllegalArgumentException {
         super(id, name, phoneNumber);
-        if (vehiclePlate == null || !vehiclePlate.matches("[A-Z]{3}[0-9]{4}")) {
-            throw new IllegalArgumentException("Vehicle plate must be 3 uppercase letters followed by 4 digits.");
-        }
-        if (vehicleType == null) {
-            throw new IllegalArgumentException("Vehicle type is missing.");
-        }
-        this.vehiclePlate = vehiclePlate;
-        this.vehicleType = vehicleType;
+        setVehiclePlate(vehiclePlate);
+        setVehicleType(vehicleType);
     }
 
-    @Override
     public String getVehiclePlate() {
         return vehiclePlate;
     }
 
     @Override
+    public void setVehiclePlate(String vehiclePlate) {
+        if (vehiclePlate == null || !vehiclePlate.matches("[A-Z]{3}[0-9]{4}")) {
+            throw new IllegalArgumentException("Vehicle plate must contain 3 uppercase letters followed by 4 digits.");
+        }
+        this.vehiclePlate = vehiclePlate;
+    }
+
     public VehicleType getVehicleType() {
         return vehicleType;
     }
 
+    public void setVehicleType(VehicleType vehicleType) {
+        this.vehicleType = vehicleType;
+    }
+    
     @Override
     public int compareTo(IDriver other) {
         if (this.getId() < other.getId()) {
@@ -41,8 +39,13 @@ public class Driver extends Person implements IDriver {
         }
     }
 
+    public LinkedList<IRide> getRideHistory() {
+        return super.getRideHistory();
+    }
+
     @Override
     public String toString() {
-        return "Driver " + super.toString() + ", plate: " + vehiclePlate + ", vehicle: " + vehicleType;
+        return "Driver: " + getId() + ", name: " + getName() + ", phoneNumber: " + getPhoneNumber() + ", vehiclePlate: " + vehiclePlate + ", vehicleType: " + vehicleType;
     }
 }
+

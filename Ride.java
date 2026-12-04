@@ -1,56 +1,65 @@
-// A ride. Rides are immutable (their fields are keys of the ride indexes) and are
-// compared by ride ID.
 public abstract class Ride implements IRide {
     private final int rideId;
-    private final String pickupLocation;
-    private final String dropoffLocation;
-    private final ITimeSlot timeSlot;
-    private final IDriver driver;
+    private String pickupLocation;
+    private final IDateTime pickupTime;
+    private final IDateTime dropoffTime;
+    private String dropoffLocation;
+    private IDriver driver;
 
-    public Ride(int rideId, String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, IDriver driver) {
+    public Ride(int rideId, String pickupLocation, IDateTime pickupTime, IDateTime dropoffTime, String dropoffLocation, IDriver driver) {
         this.rideId = rideId;
         this.pickupLocation = pickupLocation;
+        this.pickupTime = pickupTime;
+        this.dropoffTime = dropoffTime;
         this.dropoffLocation = dropoffLocation;
-        this.timeSlot = timeSlot;
         this.driver = driver;
     }
 
-    @Override
     public int getRideId() {
         return rideId;
     }
 
-    @Override
     public String getPickupLocation() {
         return pickupLocation;
     }
 
-    @Override
+    public void setPickupLocation(String pickupLocation) {
+        this.pickupLocation = pickupLocation;
+    }
+
+    public IDateTime getPickupTime() {
+        return pickupTime;
+    }
+
+    public IDateTime getDropoffTime() {
+        return dropoffTime;
+    }
+
     public String getDropoffLocation() {
         return dropoffLocation;
     }
 
-    @Override
-    public ITimeSlot getTimeSlot() {
-        return timeSlot;
+    public void setDropoffLocation(String dropoffLocation) {
+        this.dropoffLocation = dropoffLocation;
     }
 
-    @Override
     public IDriver getDriver() {
         return driver;
     }
 
-    @Override
+    public void setDriver(IDriver driver) {
+        this.driver = driver;
+    }
+
     public abstract boolean hasRider(int riderId);
 
     @Override
     public String toString() {
-        return "Ride " + rideId + ": " + pickupLocation + " -> " + dropoffLocation
-                + ", " + timeSlot + ", driver: " + driver.getName() + " (ID " + driver.getId() + ")";
+        return "Ride: " + rideId + ", pickupLocation: " + pickupLocation + ", pickupTime: " + pickupTime.format() + ", dropoffTime: " + dropoffTime.format() + ", dropoffLocation: " + dropoffLocation + ", driver: " + driver;
     }
 
-    @Override
+    
     public int compareTo(IRide other) {
-        return Integer.compare(this.rideId, other.getRideId());
+        return this.pickupLocation.compareToIgnoreCase(other.getPickupLocation());
     }
 }
